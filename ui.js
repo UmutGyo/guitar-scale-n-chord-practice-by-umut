@@ -128,7 +128,7 @@ addEventListener("resize", () => { if (viewPref === "auto") applyView("auto"); }
 
 /* ---------- üst çubuk sırala / gizle (cihaz bazlı) ---------- */
 const TB = [
-  { id: "bList", label: "☰ Liste" }, { id: "bTuner", label: "🎙️ Akort" }, { id: "bPr", label: "🎓 Pratik" }, { id: "bBugs", label: "🐞 Hata Bildir" },
+  { id: "bList", label: "☰ Liste" }, { id: "bTuner", label: "🎙️ Akort" }, { id: "bBugs", label: "🐞 Hata Bildir" },
   { id: "bNb", label: "📒 Çalışma Defteri" }, { id: "bTheme", label: "🎨 Tema" }, { id: "bScale", label: "🔍 Boyut" }, { id: "bFocus", label: "🎯 Odak" },
   { id: "bKeys", label: "⌨️ Kısayollar" },
   { id: "bViewMenu", label: "👁️ Görünüm", locked: true }, { id: "bToolbarCfg", label: "🎛️ Sırala / Gizle", locked: true }, { id: "bFull", label: "⛶ Tam Ekran" }
