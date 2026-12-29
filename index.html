@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="tr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Gitar Alıştırma Stüdyosu</title><link rel="icon" href="favicon.png"><link rel="stylesheet" href="style.css?v=3"><link rel="stylesheet" href="scale.css?v=3"><link rel="stylesheet" href="theme.css?v=3"></head>
+<html lang="tr"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Gitar Alıştırma Stüdyosu</title><link rel="icon" href="favicon.png"><link rel="stylesheet" href="style.css?v=4"><link rel="stylesheet" href="scale.css?v=4"><link rel="stylesheet" href="theme.css?v=4"></head>
 <body><div id="app"><header class="bar glass-bar" id="top">
     <button id="bList" class="on" title="Gam listesini aç / kapa">☰ Liste</button>
     <button id="bTuner" title="Gitar akort et (mikrofon)">🎙️ Akort</button>
@@ -13,12 +13,12 @@
     <button id="bFull" title="Tam ekran aç / kapa">⛶</button>
     <button id="bHideTop" class="mini-btn" title="Üst çubuğu gizle">▲</button>
   </header><button id="bShowTop" class="restore-top-btn" title="Üst çubuğu göster">▼ Menü</button><div id="wrap"><aside id="listPanel"><div class="lp-in">
-<div class="brand"><img src="favicon.png" alt="">Alıştırma Stüdyosu</div><div class="bar" id="tabs"><button data-tab="gam">🎼 Gam</button><button data-tab="akor">🎸 Akor</button></div><div class="bar" id="prNav"><button data-pr="prog">🔁 Geçiş</button><button data-pr="ear">👂 Kulak</button><button data-pr="mic">🎤 Mikrofon</button><button data-pr="stat">📈 İlerleme</button></div>
-<div id="opts"></div>
+<div class="brand"><img src="favicon.png" alt="">Alıştırma Stüdyosu</div><div class="bar" id="tabs"><button data-tab="gam">🎼 Gam</button><button data-tab="akor">🎸 Akor</button></div><div class="bar" id="prNav"><button data-pr="gecis">🔁 Geçiş</button><button data-pr="kulak">👂 Kulak</button><button data-pr="mikrofon">🎤 Mikrofon</button><button data-pr="stat">📈 İlerleme</button></div>
+<div id="opts"></div><div id="prOpts" hidden></div>
 </div></aside>
 <div id="lpResize"></div><div id="mainCol">
-<div class="bar" id="tools"><button id="play" class="on">▶ Başlat</button><button id="skip">⏭ Atla</button><button id="again">↻ Tekrar</button><button id="finish">⏹ Bitir</button><button id="reveal" hidden>Cevabı göster</button><span id="met"><button id="metGo">♩ Metronom</button><button data-bpm="-5">−</button><input id="bpm" type="number" min="30" max="260" aria-label="BPM"><button data-bpm="5">+</button><b id="metBeat"></b></span></div>
-<main id="stage"><div class="hero"><div id="capMain"></div><div id="ring"><div id="clock"></div></div></div><div id="home"><button data-go="gam">🎼 Gam çalış<small>Modlar ve diagonaller</small></button><button data-go="akor">🎸 Akor çalış<small>Bareli tutuşlar</small></button><button data-pr="prog">🔁 Akor geçişi<small>Tempoyla sırayla çal</small></button><button data-pr="ear">👂 Kulak eğitimi<small>Duy ve tahmin et</small></button><button data-pr="mic">🎤 Mikrofonla çal<small>Notayı gitarda bul</small></button><button data-pr="stat">📈 İlerleme<small>Seri ve karşılaştırma</small></button></div><div id="answers"></div><div id="note"></div><canvas id="ch" hidden></canvas><div class="board"><canvas id="fb"></canvas></div><div id="stats"></div><section id="prPage" hidden></section><div id="cmpBox" hidden></div></main></div></div></div>
+<div class="bar" id="tools"><button id="play" class="on">▶ Başlat</button><button id="skip">⏭ Atla</button><button id="again">↻ Tekrar</button><button id="finish">⏹ Bitir</button><button id="reveal" hidden>Cevabı göster</button><button id="voice" title="Akoru çalınca otomatik onayla">🎤 Sesle kontrol</button><span id="met"><button id="metGo">♩ Metronom</button><button data-bpm="-5">−</button><input id="bpm" type="number" min="30" max="260" aria-label="BPM"><button data-bpm="5">+</button><b id="metBeat"></b></span></div>
+<main id="stage"><div class="hero"><div id="capMain"></div><div id="ring"><div id="clock"></div></div></div><div id="home"><button data-go="gam">🎼 Gam çalış<small>Modlar ve diagonaller</small></button><button data-go="akor">🎸 Akor çalış<small>Bareli tutuşlar</small></button><button data-pr="gecis">🔁 Akor geçişi<small>Tempoyla sırayla çal</small></button><button data-pr="kulak">👂 Kulak eğitimi<small>Duy ve tahmin et</small></button><button data-pr="mikrofon">🎤 Mikrofonla çal<small>Notayı gitarda bul</small></button><button data-pr="stat">📈 İlerleme<small>Seri ve karşılaştırma</small></button></div><div id="answers"></div><div id="note"></div><canvas id="ch" hidden></canvas><div class="board"><canvas id="fb"></canvas></div><div id="stats"></div><section id="prPage" hidden></section><div id="cmpBox" hidden></div></main></div></div></div>
 <dialog id="lib"><div class="bar"><b>📚 Akor kütüphanesi</b><input id="libq" type="search" placeholder="Akor ara"><button id="import">JSON Yükle</button><button id="restore">Varsayılana Dön</button><input id="file" type="file" accept=".json" hidden><button id="libClose">✕</button></div><div id="libgrid"></div></dialog><input id="name" hidden><div id="viewMenu" class="dropdown-panel">
   <button data-view="auto">🔄 Otomatik Algıla</button>
   <button data-view="phone">📱 Telefon Görünümü</button>
@@ -49,4 +49,4 @@
   </div>
 </dialog>
 
-<script src="ui.js?v=3"></script><script src="card.js?v=3"></script><script src="features.js?v=3"></script><script src="app.js?v=3"></script><dialog id="big"><button id="bigX">✕</button><button id="bigP">‹</button><canvas id="bigcv"></canvas><button id="bigN">›</button></dialog></body></html>
+<script src="ui.js?v=4"></script><script src="card.js?v=4"></script><script src="features.js?v=4"></script><script src="app.js?v=4"></script><dialog id="big"><button id="bigX">✕</button><button id="bigP">‹</button><canvas id="bigcv"></canvas><button id="bigN">›</button></dialog></body></html>

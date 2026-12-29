@@ -97,14 +97,14 @@ function next(){
  beep();ui();
 }
 function reveal(){shown=true;left=5;ui()}
-setInterval(()=>{const t=performance.now(),d=(t-last)/1000;last=t;if(!run||!cur)return;time+=d;if(!document.hidden)window.PR?.tick(Math.min(d,2));left-=d;
+setInterval(()=>{const t=performance.now(),d=(t-last)/1000;last=t;if(!run||!cur)return;time+=d;if(!document.hidden)window.PR?.tick(Math.min(d,2),S.tab);left-=d;
  if(left<=0){if(cur.kind==='chord'&&!shown)reveal();else next();return}
  if(!shown){G('clock').textContent=Math.ceil(left)+' sn';ring();stats()}},100);
 G('play').onclick=()=>{run=!run;if(run&&!cur)next();else ui()};
 G('skip').onclick=()=>next();
 G('again').onclick=()=>{if(cur){left=S.sec;shown=false;picked=null;ui()}};
 G('reveal').onclick=reveal;
-G('answers').onclick=e=>{const a=e.target.dataset.a;if(a&&!picked&&!shown){picked=a;asked++;if(a===cur.name)right++;window.PR?.answer(cur.name,a===cur.name);reveal()}};
+G('answers').onclick=e=>{const a=e.target.dataset.a;if(a&&!picked&&!shown){picked=a;asked++;if(a===cur.name)right++;window.PR?.answer(cur.name,a===cur.name,'akor');reveal()}};
 function panel(){
  const chips=(key,list,labels=list)=>'<div class="chips">'+list.map((v,i)=>`<label class="chk"><input type="checkbox" data-k="${key}" value="${v}" ${S[key].includes(v)?'checked':''}> ${labels[i]}</label>`).join('')+'</div>';
  const tog=(k,t)=>`<label class="chk"><input type="checkbox" data-b="${k}" ${S[k]?'checked':''}> ${t}</label>`;
@@ -135,5 +135,7 @@ G('libClose').onclick=()=>G('lib').close();G('libq').oninput=library;
 addEventListener('storage',e=>{if(e.key===IN){Object.assign(chords,incoming());bag=[];panel();library();window.showToast?.('Akor sitesinden akor geldi')}});
 G('finish').onclick=()=>{cur=null;run=false;bag=[];ui()};
 G('home').onclick=e=>{const t=e.target.closest('[data-go]')?.dataset.go;if(!t)return;S.tab=t;bag=[];count=right=asked=time=0;panel();run=true;next()};
+window.APP={cur:()=>cur,hit(){if(cur?.kind!=='chord'||cur.q!=='bas'||shown)return false;asked++;right++;window.PR?.answer(cur.name,true,'akor');reveal();return true}};
+new MutationObserver(()=>G('voice').hidden=S.tab!=='akor').observe(G('tabs'),{subtree:true,attributes:true});G('voice').hidden=S.tab!=='akor';
 panel();ui();
 })();
