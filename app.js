@@ -91,20 +91,20 @@ function beep(){if(!S.beep)return;try{ac??=new AudioContext();const o=ac.createO
 function next(){
  const pool=S.tab==='gam'?scalePool():chordPool();
  if(!pool.length){cur=null;run=false;ui();G('note').textContent='Bu seçimlerle soru yok. Soldan en az bir gam/tutuş, ton ve mod seç.';return}
- if(!bag.length)bag=pool.sort(()=>Math.random()-.5);
+ if(!bag.length)bag=(window.PR?.weigh(pool)??pool).sort(()=>Math.random()-.5);
  cur=bag.pop();count++;left=S.sec;shown=false;picked=null;
  if(cur.q==='nedir'){const suf=SHAPES[cur.shape][2];opts=[cur.name,...N.map(n=>n+suf).filter(n=>n!==cur.name).sort(()=>Math.random()-.5).slice(0,3)].sort(()=>Math.random()-.5)}
  beep();ui();
 }
 function reveal(){shown=true;left=5;ui()}
-setInterval(()=>{const t=performance.now(),d=(t-last)/1000;last=t;if(!run||!cur)return;time+=d;left-=d;
+setInterval(()=>{const t=performance.now(),d=(t-last)/1000;last=t;if(!run||!cur)return;time+=d;if(!document.hidden)window.PR?.tick(Math.min(d,2));left-=d;
  if(left<=0){if(cur.kind==='chord'&&!shown)reveal();else next();return}
  if(!shown){G('clock').textContent=Math.ceil(left)+' sn';ring();stats()}},100);
 G('play').onclick=()=>{run=!run;if(run&&!cur)next();else ui()};
 G('skip').onclick=()=>next();
 G('again').onclick=()=>{if(cur){left=S.sec;shown=false;picked=null;ui()}};
 G('reveal').onclick=reveal;
-G('answers').onclick=e=>{const a=e.target.dataset.a;if(a&&!picked&&!shown){picked=a;asked++;if(a===cur.name)right++;reveal()}};
+G('answers').onclick=e=>{const a=e.target.dataset.a;if(a&&!picked&&!shown){picked=a;asked++;if(a===cur.name)right++;window.PR?.answer(cur.name,a===cur.name);reveal()}};
 function panel(){
  const chips=(key,list,labels=list)=>'<div class="chips">'+list.map((v,i)=>`<label class="chk"><input type="checkbox" data-k="${key}" value="${v}" ${S[key].includes(v)?'checked':''}> ${labels[i]}</label>`).join('')+'</div>';
  const tog=(k,t)=>`<label class="chk"><input type="checkbox" data-b="${k}" ${S[k]?'checked':''}> ${t}</label>`;
