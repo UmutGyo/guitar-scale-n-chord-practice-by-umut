@@ -1,11 +1,18 @@
-(()=>{
+(async()=>{
+const json=f=>fetch(f,{cache:'no-cache'}).then(r=>{if(!r.ok)throw 0;return r.json()});
+let DATA;
+try{const [s,c]=await Promise.all([json('gamlar.json'),json('akorlar.json')]);DATA={scales:s,chords:c}}
+catch{document.getElementById('capMain').textContent='gamlar.json ve akorlar.json okunamadı. Siteyi GitHub Pages ya da yerel sunucu üzerinden aç.';return}
 const N='C C# D D# E F F# G G# A A# B'.split(' '),OP=[4,11,7,2,9,4],G=id=>document.getElementById(id);
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 const IN='gitarDB:alistirma_akorlar';
 const incoming=()=>Object.fromEntries(Object.values(load(IN,{})).map(x=>[x.name,x.data]));
 let scales=[...new Map([...DATA.scales,...load('al.scales',[])].map(x=>[x.name,x])).values()],chords={...load('al.chords',DATA.chords),...incoming()};
 const card=(cv,c,name)=>{const k=2;cv.width=412*k;cv.height=480*k;const x=cv.getContext('2d');x.setTransform(k,0,0,k,0,0);const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();chordDraw(x,c,name,{card:css('--sec'),bd:css('--bd'),fg:css('--fg')},false)};
-function library(){const q=G('libq').value.trim().toLowerCase();G('libgrid').replaceChildren(...Object.entries(chords).filter(([n])=>n.toLowerCase().includes(q)).map(([n,c])=>{const v=document.createElement('canvas');card(v,c,n);return v}))}
+function library(){const q=G('libq').value.trim().toLowerCase();G('libgrid').replaceChildren(...Object.entries(chords).filter(([n])=>n.toLowerCase().includes(q)).map(([n,c])=>{const v=document.createElement('canvas');card(v,c,n);v.tabIndex=0;v.onclick=()=>zoom(n);v.onkeydown=e=>{if(e.key==='Enter')zoom(n)};return v}))}
+let zoomed;
+function zoom(n){zoomed=n;card(document.getElementById('bigcv'),chords[n],n);const d=document.getElementById('big');if(!d.open)d.showModal()}
+function step(k){const q=G('libq').value.trim().toLowerCase(),l=Object.keys(chords).filter(n=>n.toLowerCase().includes(q));zoom(l[(l.indexOf(zoomed)+k+l.length)%l.length])}
 const SHAPES={Am:['4,2 2,3 3,3',9,'m'],A:['2,3 3,3 4,3',9,''],Em:['1,3 2,3',4,'m'],E:['1,3 2,3 3,2',4,''],Am7:['2,3 4,2',9,'m7'],A7:['2,3 4,3',9,'7'],E7:['1,3 3,2',4,'7']};
 const norm=a=>a.split(' ').sort().join(' ');
 function barreList(){const out=[],bad=[];
@@ -121,6 +128,9 @@ G('file').onchange=async e=>{try{const d=JSON.parse(await e.target.files[0].text
 G('restore').onclick=()=>{try{localStorage.removeItem(IN);localStorage.removeItem('al.scales');localStorage.removeItem('al.chords')}catch{}scales=DATA.scales;chords=DATA.chords;reset();panel();library()};
 new ResizeObserver(draw).observe(cv);addEventListener('themechange',draw);document.addEventListener('themechange',draw);
 G('bLib').onclick=()=>{run=false;ui();G('lib').showModal();library()};
+G('bigP').onclick=()=>step(-1);G('bigN').onclick=()=>step(1);
+G('big').onclick=e=>{if(e.target===G('big')||e.target.id==='bigX')G('big').close()};
+G('big').onkeydown=e=>{if(e.key==='ArrowLeft')step(-1);if(e.key==='ArrowRight')step(1)};
 G('libClose').onclick=()=>G('lib').close();G('libq').oninput=library;
 addEventListener('storage',e=>{if(e.key===IN){Object.assign(chords,incoming());bag=[];panel();library();window.showToast?.('Akor sitesinden akor geldi')}});
 G('finish').onclick=()=>{cur=null;run=false;bag=[];ui()};
