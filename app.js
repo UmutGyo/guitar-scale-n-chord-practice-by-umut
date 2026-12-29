@@ -3,7 +3,7 @@ const N='C C# D D# E F F# G G# A A# B'.split(' '),OP=[4,11,7,2,9,4],G=id=>docume
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 const IN='gitarDB:alistirma_akorlar';
 const incoming=()=>Object.fromEntries(Object.values(load(IN,{})).map(x=>[x.name,x.data]));
-let scales=load('al.scales',DATA.scales),chords={...load('al.chords',DATA.chords),...incoming()};
+let scales=[...new Map([...DATA.scales,...load('al.scales',[])].map(x=>[x.name,x])).values()],chords={...load('al.chords',DATA.chords),...incoming()};
 const card=(cv,c,name)=>{const k=2;cv.width=412*k;cv.height=480*k;const x=cv.getContext('2d');x.setTransform(k,0,0,k,0,0);const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();chordDraw(x,c,name,{card:css('--sec'),bd:css('--bd'),fg:css('--fg')},false)};
 function library(){const q=G('libq').value.trim().toLowerCase();G('libgrid').replaceChildren(...Object.entries(chords).filter(([n])=>n.toLowerCase().includes(q)).map(([n,c])=>{const v=document.createElement('canvas');card(v,c,n);return v}))}
 const SHAPES={Am:['4,2 2,3 3,3',9,'m'],A:['2,3 3,3 4,3',9,''],Em:['1,3 2,3',4,'m'],E:['1,3 2,3 3,2',4,''],Am7:['2,3 4,2',9,'m7'],A7:['2,3 4,3',9,'7'],E7:['1,3 3,2',4,'7']};
@@ -102,7 +102,7 @@ function panel(){
  const chips=(key,list,labels=list)=>'<div class="chips">'+list.map((v,i)=>`<label class="chk"><input type="checkbox" data-k="${key}" value="${v}" ${S[key].includes(v)?'checked':''}> ${labels[i]}</label>`).join('')+'</div>';
  const tog=(k,t)=>`<label class="chk"><input type="checkbox" data-b="${k}" ${S[k]?'checked':''}> ${t}</label>`;
  G('opts').innerHTML=(S.tab==='gam'?
-  '<b>Gam türü</b>'+chips('types',['Minor Pentatonik','Majör','Minör'],['Minör pentatonik','Majör','Minör'])+'<b>Tonlar</b>'+chips('roots',N)+'<b>Modlar</b>'+chips('mods',['1','2','3','4','5'])+tog('oct','Oktav tekrarlarını da sor')+tog('diag','Diagonal sor')
+  '<b>Gam türü</b>'+chips('types',['Minor Pentatonik','Majör Pentatonik','Majör','Minör'],['Minör pentatonik','Majör pentatonik','Majör','Minör'])+'<b>Tonlar</b>'+chips('roots',N)+'<b>Modlar</b>'+chips('mods',['1','2','3','4','5'])+tog('oct','Oktav')+tog('diag','Diagonal')
   :'<b>Bareli tutuşlar</b>'+chips('shapes',Object.keys(SHAPES))+'<b>Soru tipi</b>'+chips('qs',['nedir','bas'],['Akor nedir?','Akoru bas'])+(barreList().bad.length?`<small>Adı notalarıyla uyuşmadığı için sorulmayan: ${barreList().bad.join(', ')}</small>`:''))
   +`<b>Süre (saniye)</b><input id="sec" type="number" min="5" max="600" value="${S.sec}">`+tog('beep','Geçişte ses çal');
  document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===S.tab));

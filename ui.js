@@ -75,8 +75,8 @@ dlg.addEventListener("close", () => { dlg.classList.remove("nb-floating"); dlg.s
 const dh = t => `<div class="dh"><span>${t}</span><button onclick="this.closest('dialog').close()">✕</button></div>`;
 
 /* ---------- arayüz boyutu (her cihaz görünümü için ayrı) ---------- */
-const SC_DEF = { phone: .8, tablet: .9, pc: 1 }, SC_NAME = { phone: "📱 Telefon", tablet: "📟 Tablet", pc: "🖥️ PC" };
-let scPrefs = ls("gam.uiScale", {});
+const SC_DEF = { phone: .75, tablet: .8, pc: .85 }, SC_NAME = { phone: "📱 Telefon", tablet: "📟 Tablet", pc: "🖥️ PC" };
+let scPrefs = ls("al.uiScale", {});
 const scGet = (m = resolveView()) => scPrefs[m] ?? SC_DEF[m];
 function applyScale() {
   const z = scGet(); window.UIZ = z;
@@ -85,10 +85,10 @@ function applyScale() {
   if (openDrop) placeMenu(...openDrop);
   fire("viewchange");
 }
-function scSet(v) { scPrefs[resolveView()] = Math.max(.5, Math.min(1.6, Math.round(v * 100) / 100)); lset("gam.uiScale", scPrefs); applyScale(); }
+function scSet(v) { scPrefs[resolveView()] = Math.max(.5, Math.min(1.6, Math.round(v * 100) / 100)); lset("al.uiScale", scPrefs); applyScale(); }
 $("scDec").onclick = () => scSet(scGet() - .05); $("scInc").onclick = () => scSet(scGet() + .05);
 $("scRange").oninput = e => scSet(+e.target.value / 100);
-$("scVal").onclick = () => { delete scPrefs[resolveView()]; lset("gam.uiScale", scPrefs); applyScale(); };
+$("scVal").onclick = () => { delete scPrefs[resolveView()]; lset("al.uiScale", scPrefs); applyScale(); };
 
 /* ---------- odak modu: klavye dışındaki her şeyi gizler ---------- */
 let focusFS = false;                                  // tam ekranı Odak mı açtı?
