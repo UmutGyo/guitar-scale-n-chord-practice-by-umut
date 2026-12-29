@@ -12,7 +12,7 @@ function showToast(msg) { const t = $("toast"); t.textContent = msg; t.classList
 
 /* ---------- 20 TEMA (Repertuar ile aynı) ---------- */
 const THEMES = {
-  "Stüdyo": ["#0E1613","#15231E","#F2FBF7","#16B86E","#04170E","#2C4A3D","#0A110E","#1D342A"],
+  "Stüdyo": ["#1A1B1E","#232428","#E8E9EC","#B9C0CC","#17181B","#3A3D44","#151619","#303238"],
   "Dark":             ["#141418", "#1E1E24", "#F4F4F8", "#00ACC1", "#FFFFFF", "#3F3F4A", "#0B0B0E", "#2C2C36"],
   "Light":            ["#F8FAFC", "#FFFFFF", "#0F172A", "#2563EB", "#FFFFFF", "#CBD5E1", "#FFFFFF", "#DBEAFE"],
   "Slate Light":      ["#E2E8F0", "#F8FAFC", "#0F172A", "#0EA5E9", "#FFFFFF", "#94A3B8", "#FFFFFF", "#E0F2FE"],
