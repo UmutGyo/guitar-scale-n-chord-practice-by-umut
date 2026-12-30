@@ -80,3 +80,7 @@ button.on::after{content:none}
 #home button{border-width:1px;border-radius:12px;min-height:120px;font-size:20px}
 #stage>:where(:not(#ch)){box-sizing:border-box;width:100%;max-width:1100px;margin-inline:auto}
 body.focus-mode #stage>*{max-width:none}
+
+#big{position:fixed;inset:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;justify-content:center}
+#bigcv{flex:none;width:min(calc(100% - 150px),calc(80dvh / var(--uiz,1)))}
+#prPage .scroll{overflow-x:auto}#prPage td,#prPage th{padding:6px 8px}

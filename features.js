@@ -6,9 +6,11 @@ const MODES={gam:'🎼 Gam',akor:'🎸 Akor',gecis:'🔁 Geçiş',kulak:'👂 Ku
 const days=load('al.days',{}),weak=load('al.weak',{});
 const slot=m=>((days[day()]??={s:0,q:0,r:0}).m??={})[m]??={s:0,q:0,r:0};
 let dirty=0;
+const bucket=(m,it)=>(slot(m).it??={})[it]??={s:0,q:0,r:0,n:0};
 const PR=window.PR={
- tick(d,m='gam'){slot(m).s+=d;days[day()].s+=d;if((dirty+=d)>3){dirty=0;save('al.days',days)}},
- answer(key,ok,m='akor'){const a=slot(m),t=days[day()];a.q++;t.q++;if(ok){a.r++;t.r++}const w=(weak[key]||0)+(ok?-1:2);if(w>0)weak[key]=Math.min(w,6);else delete weak[key];save('al.days',days);save('al.weak',weak)},
+ add(m,it,f,v=1){const b=bucket(m,it);b[f]=(b[f]||0)+v;save('al.days',days)},
+ tick(d,m='gam',it){slot(m).s+=d;if(it)bucket(m,it).s+=d;days[day()].s+=d;if((dirty+=d)>3){dirty=0;save('al.days',days)}},
+ answer(key,ok,m='akor'){const a=slot(m),t=days[day()];const b=bucket(m,key.replace(/^(mic|kulak):/,''));b.q++;if(ok)b.r++;a.q++;t.q++;if(ok){a.r++;t.r++}const w=(weak[key]||0)+(ok?-1:2);if(w>0)weak[key]=Math.min(w,6);else delete weak[key];save('al.days',days);save('al.weak',weak)},
  weigh:p=>p.flatMap(x=>Array(1+Math.min(weak[x.name]||0,4)).fill(x))
 };
 addEventListener('pagehide',()=>save('al.days',days));
@@ -42,7 +44,7 @@ async function micStart(frame){micStop();const id=mid;let s;
  const buf=new Float32Array(8192),db=new Float32Array(4096);
  const loop=()=>{if(id!==mid)return;raf=requestAnimationFrame(loop);an.getFloatTimeDomainData(buf);an.getFloatFrequencyData(db);
   const level=Math.sqrt(buf.reduce((a,v)=>a+v*v,0)/buf.length);frame({level,buf,db,sr:c.sampleRate})};loop();return true}
-function pitch(b,sr){b=b.subarray(0,4096);const lo=sr/700|0,hi=sr/75|0,n=b.length-hi,r=[];let best=0;
+function pitch(b,sr,top=700){b=b.subarray(0,4096);const lo=sr/top|0,hi=sr/75|0,n=b.length-hi,r=[];let best=0;
  for(let l=lo;l<=hi;l++){let a=0,p=0;for(let i=0;i<n;i+=2){a+=b[i]*b[i+l];p+=b[i]*b[i]+b[i+l]*b[i+l]}r[l]=2*a/p;best=Math.max(best,r[l])}
  if(best<.8)return 0;let l=lo+1;while(l<hi&&!(r[l]>.9*best&&r[l]>=r[l-1]&&r[l]>=r[l+1]))l++;
  return l<hi?Math.round(69+12*Math.log2(sr/l/440)):0}
@@ -54,13 +56,22 @@ function isChord(db,sr,name){const t=parse(name);if(!t)return false;const c=Arra
  let best=0;for(let r=0;r<12;r++)for(const q in Q)best=Math.max(best,score(r,q));
  const s=score(t.root,t.q);return s>.65&&s>=best-.05}
 
-/* akor modunda sesle kontrol */
-let hold=0;
-const voice=G('voice');
-voice.onclick=async()=>{if(voice.classList.contains('on')){micStop();voice.classList.remove('on');return}
- voice.classList.add('on');if(!await micStart(({level,db,sr})=>{const c=window.APP?.cur();if(c?.kind!=='chord'||c.q!=='bas'){hold=0;return}
-  hold=level>.01&&isChord(db,sr,c.name)?hold+1:0;if(hold>5){hold=0;if(window.APP.hit())window.showToast?.('✔ '+c.name+' doğru')}}))voice.classList.remove('on')};
+/* sesle kontrol: akor tanıma + gam notalarını dinleme */
+let hold=0,lastQ,prev=0,skip=0;
+const voice=G('voice'),changed=()=>window.APP?.micChanged();
+voice.onclick=async()=>{if(voice.classList.contains('on')){micStop();voice.classList.remove('on');changed();return}
+ voice.classList.add('on');lastQ=null;const ok=await micStart(({level,buf,db,sr})=>{const c=window.APP?.cur(),now=performance.now();if(!c)return;
+  if(c!==lastQ){lastQ=c;skip=now+450;hold=0}if(now<skip)return; /* geçiş sesini duyma */
+  if(c.kind==='chord'){if(c.q!=='bas')return;hold=level>.01&&isChord(db,sr,c.name)?hold+1:0;if(hold>5){hold=0;if(window.APP.hit())window.showToast?.('✔ '+c.name+' doğru')}return}
+  const m=level>.01?pitch(buf,sr,1400):0;hold=m&&m===prev?hold+1:0;prev=m;if(hold===4)window.APP.note(m);if(hold===10)window.APP.wrong(m)});
+ if(!ok)voice.classList.remove('on');changed()};
 const voiceOff=()=>{if(voice.classList.contains('on'))voice.click()};
+
+/* mikrofon açıkken ekran kapanmasın (akort dahil tüm mikrofon kullanımları) */
+const tracks=new Set(),md=navigator.mediaDevices;let lock=null,busy=false;
+if(md?.getUserMedia){const gum=md.getUserMedia.bind(md);md.getUserMedia=async c=>{const s=await gum(c);s.getAudioTracks().forEach(t=>tracks.add(t));return s}}
+setInterval(async()=>{tracks.forEach(t=>t.readyState==='ended'&&tracks.delete(t));if(busy)return;busy=true;
+ try{if(tracks.size&&!document.hidden){if(!lock||lock.released)lock=await navigator.wakeLock?.request('screen')}else if(lock){await lock.release();lock=null}}catch{}busy=false},1000);
 
 /* sayfalar */
 const page=G('prPage'),side=G('prOpts');let view='',leave=()=>{};
@@ -111,15 +122,30 @@ mikrofon(){let type=load('al.mictype','Telde nota'),q=0,r=0,T=null,hits=0,wait=0
   if(ok)next();else if(view==='mikrofon'&&G('end'))idle('<p>Mikrofon açılamadı.</p>')}
  side.onclick=e=>{const v=e.target.dataset.v;if(v){save('al.mictype',type=v);opts();idle('<h3>Mikrofonla çal</h3>')}};
  opts();idle('<h3>Mikrofonla çal</h3><p>Soldan çalışma türünü seç, başlat ve istenen sesi gitarda çal.</p>');leave=micStop},
-stat(){let sel='all';
- const val=(i,m,k)=>{const d=days[day(i)];return (m==='all'?d?.[k]:d?.m?.[m]?.[k])||0},sum=(a,b,m,k)=>{let t=0;for(let i=a;i<b;i++)t+=val(i,m,k);return t};
- const cell=(a,b,m)=>{const q=sum(a,b,m,'q');return Math.round(sum(a,b,m,'s')/60)+' dk'+(q?` · %${Math.round(100*sum(a,b,m,'r')/q)}`:'')};
- function draw(){let streak=0;const ok=i=>val(i,'all','s')>=60||val(i,'all','q')>0;for(let i=ok(0)?0:1;ok(i);i++)streak++;
-  side.innerHTML='<b>Grafikte göster</b><div class="chips">'+Object.entries({all:'Hepsi',...MODES}).map(([k,v])=>`<button class="${k===sel?'on':''}" data-v="${k}">${v}</button>`).join('')+'</div>';
-  const max=Math.max(60,...Array.from({length:14},(_,i)=>val(i,sel,'s')));
-  page.innerHTML=`<h3>🔥 ${streak} günlük seri</h3><div class="scroll"><table><tr><th>Mod</th><th>Bugün</th><th>Son 7 gün</th><th>Önceki 7</th><th>Fark</th></tr>${Object.entries(MODES).map(([m,t])=>{const f=Math.round((sum(0,7,m,'s')-sum(7,14,m,'s'))/60);return `<tr><td>${t}</td><td>${cell(0,1,m)}</td><td>${cell(0,7,m)}</td><td>${cell(7,14,m)}</td><td>${f>0?'▲ +':f<0?'▼ ':''}${f} dk</td></tr>`}).join('')}</table></div><p>Son 14 gün</p><div class="prBars">${Array.from({length:14},(_,k)=>13-k).map(i=>`<i title="${day(i)}: ${Math.round(val(i,sel,'s')/60)} dk" style="height:${100*val(i,sel,'s')/max}%"></i>`).join('')}</div><p id="wk"></p>`;
-  G('wk').textContent='Zorlandıkların: '+(Object.entries(weak).sort((a,b)=>b[1]-a[1]).slice(0,6).map(([k])=>k.replace(/^(mic|kulak):/,'')).join(', ')||'henüz yok')}
- side.onclick=e=>{const v=e.target.dataset.v;if(v){sel=v;draw()}};draw()}
+stat(){let sel=null,range=7;
+ const rec=(i,m)=>{const d=days[day(i)];return m?d?.m?.[m]:d},dates=Object.keys(days).sort();
+ const span=dates.length?Math.round((new Date(day())-new Date(dates[0]))/864e5)+1:1;
+ const agg=(a,b,m)=>{const o={s:0,q:0,r:0,g:0,best:0};for(let i=a;i<b;i++){const x=rec(i,m);if(!x||!(x.s||x.q))continue;o.s+=x.s;o.q+=x.q;o.r+=x.r;o.g++;o.best=Math.max(o.best,x.s)}return o};
+ const tm=s=>s<60?Math.round(s)+' sn':s<3600?Math.round(s/60)+' dk':Math.floor(s/3600)+' sa '+Math.round(s%3600/60)+' dk';
+ const pc=o=>o.q?'%'+Math.round(100*o.r/o.q):'–';
+ const table=(h,rows)=>`<div class="scroll"><table><tr>${h.map(v=>`<th>${v}</th>`).join('')}</tr>${rows}</table></div>`;
+ const tr=(c,a='')=>`<tr ${a}>${c.map(v=>`<td>${v}</td>`).join('')}</tr>`;
+ const bars=m=>{const max=Math.max(60,...Array.from({length:14},(_,i)=>rec(i,m)?.s||0));return `<p>Son 14 gün</p><div class="prBars">${Array.from({length:14},(_,k)=>{const i=13-k,s=rec(i,m)?.s||0;return `<i title="${day(i)}: ${tm(s)}" style="height:${100*s/max}%"></i>`}).join('')}</div>`};
+ const periods=m=>table(['Dönem','Süre','Aktif gün','Gün ort.','En uzun gün','Soru','Doğru / yanlış','Başarı'],[['Bugün',0,1],['Son 7 gün',0,7],['Önceki 7',7,14],['Son 30 gün',0,30],['Tümü',0,span]].map(([n,a,b])=>{const o=agg(a,b,m);return tr([n,tm(o.s),o.g,tm(o.g?o.s/o.g:0),tm(o.best),o.q,o.r+' / '+(o.q-o.r),pc(o)])}).join(''));
+ const items=m=>{const all={};for(let i=0;i<(range||span);i++)for(const [k,v] of Object.entries(rec(i,m)?.it||{})){const o=all[k]??={last:day(i)};for(const f in v)o[f]=(o[f]||0)+v[f]}
+  const list=Object.entries(all).sort((a,b)=>(b[1].s-a[1].s)||(b[1].q-a[1].q)),g=m==='gam';
+  return '<div class="chips">'+[[7,'7 gün'],[30,'30 gün'],[0,'Tümü']].map(([v,n])=>`<button data-rg="${v}" class="${v===range?'on':''}">${n}</button>`).join('')+'</div>'+(list.length?table(['Çalışılan','Süre',...(g?['Gelme','Duyulan nota','Tam tur']:['Soru','Doğru','Başarı']),'Son'],list.map(([k,o])=>tr([k,o.s?tm(o.s):'–',...(g?[o.n||0,o.h||0,o.c||0]:[o.q||o.n||0,o.r||0,pc(o)]),o.last.slice(5)])).join('')):'<p>Bu dönemde ayrıntı kaydı yok.</p>')};
+ const worst=n=>{const all={};for(let i=0;i<(n||span);i++)for(const [k,v] of Object.entries(rec(i,'gam')?.it||{})){const o=all[k]??={h:0,x:0,e:0};for(const f in o)o[f]+=v[f]||0}
+  const list=Object.entries(all).filter(([,o])=>o.x+o.e).sort((a,b)=>(b[1].x+b[1].e)-(a[1].x+a[1].e)).slice(0,5);
+  return '<h3>En çok hata yaptığın gam ve modlar</h3>'+(list.length?table(['Gam · mod','Yanlış nota','Kaçırılan','Hata oranı'],list.map(([k,o])=>tr([k,o.x,o.e,'%'+Math.round(100*(o.x+o.e)/(o.h+o.x+o.e))])).join('')):'<p>Henüz hata kaydı yok. Gam çalışırken 🎤 Sesle kontrol açıksa burada görünür.</p>')};
+ function draw(){let streak=0;const ok=i=>{const x=rec(i);return x&&(x.s>=60||x.q>0)};for(let i=ok(0)?0:1;ok(i);i++)streak++;
+  side.innerHTML='<b>Ayrıntı</b><div class="chips">'+[['', 'Genel'],...Object.entries(MODES)].map(([k,v])=>`<button class="${k===(sel||'')?'on':''}" data-m="${k}">${v}</button>`).join('')+'</div>';
+  const hard=Object.entries(weak).filter(([k])=>!sel||(sel==='kulak'?k.startsWith('kulak:'):sel==='mikrofon'?k.startsWith('mic:'):sel==='akor'&&!k.includes(':'))).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([k])=>k.replace(/^(mic|kulak):/,'')).join(', ');
+  page.innerHTML=(sel?`<div class="prRow"><button data-m="">‹ Genel</button></div><h3>${MODES[sel]}</h3>${periods(sel)}${bars(sel)}${items(sel)}${sel==='gam'?worst(range):''}`
+   :`<h3>🔥 ${streak} günlük seri</h3><p>Ayrıntı için bir moda dokun.</p>${table(['Mod','Bugün','Son 7 gün','Önceki 7','Fark','Toplam','Başarı'],Object.entries(MODES).map(([m,n])=>{const a=agg(0,7,m),f=Math.round((a.s-agg(7,14,m).s)/60),all=agg(0,span,m);return tr([n+' ›',tm(agg(0,1,m).s),tm(a.s),tm(agg(7,14,m).s),(f>0?'▲ +':f<0?'▼ ':'')+f+' dk',tm(all.s),pc(all)],`data-m="${m}" tabindex="0" style="cursor:pointer"`)}).join(''))}${worst(0)}${periods()}${bars()}`)
+   +(hard?`<p>Zorlandıkların: ${hard}</p>`:'')}
+ const pick=e=>{const b=e.target.closest('[data-m],[data-rg]');if(!b)return;if(b.dataset.rg!==undefined)range=+b.dataset.rg;else sel=b.dataset.m||null;draw()};
+ side.onclick=page.onclick=pick;page.onkeydown=e=>{if(e.key==='Enter'&&e.target.tagName==='TR')pick(e)};draw();leave=()=>{page.onclick=page.onkeydown=null}}
 };
 const playing=()=>G('play').textContent.includes('Duraklat');
 const mark=t=>document.querySelectorAll('#prNav button').forEach(b=>b.classList.toggle('on',b.dataset.pr===t));
@@ -128,5 +154,5 @@ function show(t){if(playing())G('play').click();close();voiceOff();view=t;page.h
 document.addEventListener('click',e=>{const t=e.target.closest('[data-pr]');if(t)show(t.dataset.pr);else if(e.target.closest('[data-tab],[data-go]')){close();voiceOff()}},true);
 addEventListener('keydown',e=>{if(view&&e.key!=='Escape')e.stopPropagation()},true);
 let last=Date.now();setInterval(()=>{const n=Date.now(),d=Math.min(2,(n-last)/1000);last=n;if(document.hidden||playing())return;
- const m=view==='kulak'&&G('end')?'kulak':view==='mikrofon'&&stream?'mikrofon':view==='gecis'&&onBeat?'gecis':met?'metronom':null;if(m)PR.tick(d,m)},1000);
+ const m=view==='kulak'&&G('end')?'kulak':view==='mikrofon'&&stream?'mikrofon':view==='gecis'&&onBeat?'gecis':met?'metronom':null;if(m)PR.tick(d,m,m==='gecis'?load('al.seqv',[]).join(' → '):m==='metronom'?bpm()+' BPM':'Tür: '+load(m==='kulak'?'al.ear':'al.mictype',m==='kulak'?'Nota':'Telde nota'))},1000);
 })();
